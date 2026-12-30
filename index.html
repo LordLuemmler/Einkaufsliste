@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Einkaufsliste</title>
+<meta name="claude:search" content="Eine Einkaufsliste fürs Smartphone mit Karteikarten je Geschäft und Datum. Artikel hinzufügen, abhaken, löschen und per Finger sortieren. Auch als Einkaufszettel oder Shopping-Liste bekannt.">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#2f5d50;--on:#fff;--card:#fffdf6;--ink:#1d2a44;--line:#b9d0e8;--red:#d2524a;--ok:#2f7d4f;--muted:#66718a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10231e;--card:#202b30;--ink:#eef0e6;--line:#3a4b5c;--muted:#9aa6b8;--ok:#5fbf85}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#10231e;--card:#202b30;--ink:#eef0e6;--line:#3a4b5c;--muted:#9aa6b8;--ok:#5fbf85}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;padding:64px 16px 56px}
+#theme{position:fixed;z-index:5;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);width:44px;background:var(--card);box-shadow:0 2px 0 #0004;font-size:1.3rem}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.top h1{margin:0}
+footer{position:fixed;left:0;right:0;bottom:0;padding:8px 8px calc(env(safe-area-inset-bottom,0px) + 8px);background:var(--bg);color:var(--on);text-align:center;font-size:.85rem}
+h1{color:var(--on);font:700 2rem/1.2 Kalam,cursive;margin:4px 0 14px}
+.sheet{background:var(--card);border-radius:6px;padding:14px;box-shadow:0 3px 0 #0004}
+.sheet h1{color:var(--ink);margin:0}
+.meta{margin:0;padding-bottom:8px;border-bottom:2px solid var(--red);font:400 1.2rem Kalam,cursive}
+form{display:flex;gap:8px;margin:24px 0 8px}
+input{flex:1;min-width:0;font:inherit;padding:12px;border:1px solid var(--muted);border-radius:6px;background:var(--card);color:var(--ink)}
+button{font:inherit;min-width:44px;min-height:44px;border:0;border-radius:6px;background:transparent;color:var(--ink);cursor:pointer}
+.primary{background:var(--red);color:#fff;font-size:1.5rem;width:52px}
+.new{margin-bottom:22px}
+.new form{display:grid;margin:0}
+.new .primary{width:100%;font-size:1.05rem}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:2px}
+.items li{border-bottom:1px solid var(--line);min-height:52px}
+.cards li{background:var(--card);border-radius:4px;margin-bottom:14px;min-height:92px;box-shadow:0 3px 0 #0004}
+.open{flex:1;min-width:0;text-align:left;align-self:stretch;padding:4px 0}
+.open b{display:block;font:700 1.35rem/32px Kalam,cursive;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.open span{display:block;margin-top:12px;color:var(--muted)}
+.name{flex:1;min-width:0;overflow-wrap:anywhere;font:400 1rem/1.3 Kalam,cursive}
+.items li{min-height:40px}
+.items button{min-height:38px}
+.items .check{width:28px;min-width:28px;min-height:28px}
+.done .name{text-decoration:line-through 2px;color:var(--muted)}
+.grip{touch-action:none;cursor:grab;color:var(--muted);font-size:1.3rem;width:40px;min-width:40px;user-select:none;-webkit-user-select:none}
+.check{width:34px;min-width:34px;min-height:34px;margin:0 4px;border:2px solid var(--muted);color:transparent;font-weight:700}
+.done .check{background:var(--ok);border-color:var(--ok);color:#fff}
+.sure{background:var(--red);color:#fff;font-size:.85rem;padding:0 8px}
+li.drag{outline:3px solid var(--red);opacity:.85}
+.hint{color:var(--on);text-align:center}
+.sheet .hint{color:var(--muted)}
+.back{color:var(--on);padding:0 8px;margin-bottom:8px}
+html,body{height:100%}
+body.listview main{height:100%;display:flex;flex-direction:column}
+#list{display:flex;flex-direction:column;min-height:0}
+#list .back{align-self:flex-start;flex-shrink:0}
+#list .sheet{display:flex;flex-direction:column;min-height:0}
+#list .sheet>*{flex-shrink:0}
+#list .sheet>#items{flex-shrink:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:8px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+@supports not (scrollbar-color:red blue){#items::-webkit-scrollbar{width:6px}#items::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}}
+[hidden]{display:none!important}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Einkaufsliste">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2f5d50">
+</head>
+<body>
+<button type="button" id="theme"></button>
+<main>
+<p id="warn" class="hint" hidden>Speichern ist gerade nicht möglich. Änderungen gehen beim Schließen verloren.</p>
+
+<section id="home">
+<div class="top"><h1>Meine Einkäufe</h1><button type="button" id="plus" class="primary" aria-label="Neue Karteikarte" aria-expanded="false">+</button></div>
+<div class="new sheet" id="newBox" hidden>
+<form id="addCard">
+<input id="shop" placeholder="Geschäft" aria-label="Geschäft" required autocomplete="off">
+<input id="date" type="date" aria-label="Datum des Einkaufs" required>
+<button class="primary">Karteikarte anlegen</button>
+</form>
+</div>
+<ul id="cards" class="cards"></ul>
+<p id="noCards" class="hint">Noch keine Karteikarte. Tippe auf +, um deinen ersten Einkauf anzulegen.</p>
+</section>
+
+<section id="list" hidden>
+<button class="back" id="back">‹ Alle Einkäufe</button>
+<div class="sheet">
+<h1>Einkaufsliste</h1>
+<p class="meta" id="meta"></p>
+<form id="addItem">
+<input id="item" placeholder="Artikel eingeben" aria-label="Artikel" autocomplete="off" enterkeyhint="done">
+<button class="primary" aria-label="Hinzufügen">+</button>
+</form>
+<ul id="items" class="items"></ul>
+<p id="noItems" class="hint">Noch nichts auf dem Zettel.</p>
+</div>
+</section>
+</main>
+<footer>© FR 2026</footer>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='einkaufsliste-v1';
+let data=[];
+try{data=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){$('warn').hidden=false}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){$('warn').hidden=false}};
+const uid=()=>'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const fmt=d=>d.split('-').reverse().join('.');
+const current=()=>data.find(c=>c.id===location.hash.slice(1));
+
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
+function btn(cls,text,label,fn){const b=el('button',cls,text);b.type='button';if(label)b.setAttribute('aria-label',label);if(fn)b.onclick=fn;return b}
+
+function row(entry,arr){
+  const li=el('li');li.dataset.id=entry.id;
+  const g=btn('grip','≡','Verschieben (Pfeiltasten oder ziehen)');
+  g.onpointerdown=e=>drag(e,li,arr);
+  g.onkeydown=e=>{
+    const step={ArrowUp:-1,ArrowDown:1}[e.key];if(!step)return;
+    e.preventDefault();
+    const i=arr.indexOf(entry),j=i+step;if(j<0||j>=arr.length)return;
+    arr.splice(i,1);arr.splice(j,0,entry);save();render();
+    document.querySelector(`[data-id="${entry.id}"] .grip`).focus();
+  };
+  li.append(g);
+  return li;
+}
+
+function drag(e,li,arr){
+  e.preventDefault();
+  const ul=li.parentNode;li.classList.add('drag');
+  const move=ev=>{
+    const inList=ul.id==='items',box=inList?ul.getBoundingClientRect():{top:0,bottom:innerHeight},target=inList?ul:window;
+    if(ev.clientY<box.top+40)target.scrollBy(0,-12);else if(ev.clientY>box.bottom-40)target.scrollBy(0,12);
+    const next=[...ul.children].filter(x=>x!==li).find(x=>{const r=x.getBoundingClientRect();return ev.clientY<r.top+r.height/2});
+    if(next){if(li.nextSibling!==next)ul.insertBefore(li,next)}else if(ul.lastChild!==li)ul.append(li);
+  };
+  const end=()=>{
+    removeEventListener('pointermove',move);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);
+    const order=[...ul.children].map(x=>x.dataset.id);
+    arr.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
+    save();render();
+  };
+  addEventListener('pointermove',move);addEventListener('pointerup',end);addEventListener('pointercancel',end);
+}
+
+function render(){
+  const card=current();
+  $('home').hidden=!!card;$('list').hidden=!card;
+  document.body.classList.toggle('listview',!!card);
+  if(!card){
+    $('cards').replaceChildren(...data.map(c=>{
+      const li=row(c,data);
+      const open=btn('open','',null,()=>{location.hash=c.id});
+      const left=c.items.filter(i=>!i.done).length;
+      open.append(el('b','',c.shop),el('span','',fmt(c.date)+(c.items.length?', noch '+left+' offen':'')));
+      const del=btn('','×','Karteikarte löschen',()=>{
+        if(!del.classList.contains('sure')){
+          del.classList.add('sure');del.textContent='Löschen?';
+          setTimeout(()=>{del.classList.remove('sure');del.textContent='×'},3000);return;
+        }
+        data.splice(data.indexOf(c),1);save();render();
+      });
+      li.append(open,del);return li;
+    }));
+    $('noCards').hidden=data.length>0;
+    return;
+  }
+  $('meta').textContent=card.shop+', '+fmt(card.date);
+  $('items').replaceChildren(...card.items.map(it=>{
+    const li=row(it,card.items);if(it.done)li.classList.add('done');
+    const check=btn('check','✓','Als gekauft markieren: '+it.name,()=>{it.done=!it.done;save();render()});
+    check.setAttribute('aria-pressed',it.done);
+    li.append(el('span','name',it.name),
+      btn('','×','Löschen: '+it.name,()=>{card.items.splice(card.items.indexOf(it),1);save();render()}),
+      check);
+    return li;
+  }));
+  $('noItems').hidden=card.items.length>0;
+}
+
+$('addCard').onsubmit=e=>{
+  e.preventDefault();
+  const shop=$('shop').value.trim();if(!shop)return;
+  data.unshift({id:uid(),shop,date:$('date').value,items:[]});
+  save();$('shop').value='';document.activeElement.blur();showNew(false);render();
+};
+$('addItem').onsubmit=e=>{
+  e.preventDefault();
+  const name=$('item').value.trim(),card=current();if(!name||!card)return;
+  card.items.push({id:uid(),name,done:false});
+  save();$('item').value='';$('item').focus();render();
+  $('items').scrollTop=$('items').scrollHeight;
+};
+$('back').onclick=()=>{location.hash=''};
+const showNew=on=>{$('newBox').hidden=!on;$('plus').setAttribute('aria-expanded',on)};
+$('plus').onclick=()=>{const on=$('newBox').hidden;showNew(on);if(on)$('shop').focus()};
+const root=document.documentElement;
+const setTheme=t=>{root.dataset.theme=t;$('theme').textContent=t==='dark'?'☀︎':'☾';$('theme').setAttribute('aria-label',t==='dark'?'Zur hellen Ansicht':'Zum Darkmode')};
+let theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+try{theme=localStorage.getItem(KEY+'-theme')||theme}catch(e){}
+setTheme(theme);
+$('theme').onclick=()=>{const t=root.dataset.theme==='dark'?'light':'dark';setTheme(t);try{localStorage.setItem(KEY+'-theme',t)}catch(e){}};
+const now=new Date();
+$('date').value=new Date(now-now.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+render();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
+</body>
+</html>
